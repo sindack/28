@@ -62,6 +62,32 @@ def find_oldest_issue(subject, all_issues):
     return oldest_issue
 
 
+def close_issues(issues, oldest_issue):
+    comment = (
+        f"This issue seems to be a duplicate of #{oldest_issue['number']}. Closing this in"
+        " favor of the older issue."
+    )
+
+    for issue in issues:
+        if issue["number"] == oldest_issue["number"]:
+            continue
+
+        # Add comment
+        requests.post(
+            issue["comments_url"],
+            headers=headers,
+            json={"body": comment},
+        )
+
+        # Close issue
+        requests.patch(
+            issue["url"],
+            headers=headers,
+            json={"state": "closed"},
+        )
+        print(f"Commented on and closed issue {issue['html_url']}")
+
+
 def main():
     if not TOKEN:
         print("Error: Missing GITHUB_TOKEN environment variable. Please check your .env file.")
@@ -92,6 +118,14 @@ def main():
             f"Oldest issue: {oldest_issue['html_url']} (created on"
             f" {oldest_issue['created_at']})"
         )
+
+        user_input = input(
+            "Do you want to comment on and close these issues? (yes/no): "
+        ).lower()
+        if user_input == "yes":
+            close_issues(issues, oldest_issue)
+        else:
+            print("Skipping this group of issues.")
 
 
 if __name__ == "__main__":
